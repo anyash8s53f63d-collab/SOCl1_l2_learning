@@ -22,3 +22,57 @@ A router sits at the boundary between two or more different networks/subnets (fo
 A Default Gateway is not a separate physical box—it is simply the IP address of the router's interface plugged into your local subnet (for example, 192.168.1.1 on a home network).
 • Every device on a subnet is configured with three basic settings: its own IP address, its Subnet Mask, and its Default Gateway.
 • Whenever your device wants to talk to an IP address that is not on your local street (subnet), it automatically hands the traffic to the Default Gateway so the router can figure out where it goes next.
+
+
+
+Let's walk through a real, practical subnetting problem using the Magic Number method—the fastest way to calculate subnets without getting lost in heavy binary math.
+The Scenario
+
+Imagine you are setting up a small office network. You are given the IP block 192.168.10.0/26 and need to find:
+1. The Subnet Mask
+2. How many Subnets and Usable IPs you get
+3. The exact IP ranges for each subnet
+
+Step 1: Find the Subnet Mask (/26)
+
+An IPv4 address has 32 bits split into four groups of 8 bits (called octets).
+• /26 means the first 26 bits are locked for the network (1s), leaving 6 bits (32 - 26 = 6) for devices (0s).
+• Let's line up the 32 bits:
+11111111 . 11111111 . 11111111 . 11000000
+(8 bits) + (8 bits) + (8 bits) + (2 bits) = 26 locked bits
+• Convert each group of 8 bits to normal decimal numbers:
+	• 11111111 = 255
+	• 11000000 = 128 + 64 = 192
+• Subnet Mask: 255.255.255.192
+
+Step 2: Calculate Subnets & Usable Hosts
+
+Look at that last octet (11000000) where the split happened:
+• Borrowed Network Bits (1s in the last octet): There are 2 ones.
+	• Number of Subnets = 2² = 4 subnets
+• Remaining Host Bits (0s in the last octet): There are 6 zeros.
+	• Total IPs per subnet = 2⁶ = 64 IPs
+	• Usable Device IPs = 64 - 2 = 62 usable IPs (we always subtract 2: one for the Network ID at the start, and one for the Broadcast address at the end).
+
+Step 3: Find the "Magic Number" (Block Size)
+
+To find where each subnet starts and stops, subtract the non-255 subnet mask number from 256:
+\(\text{Magic\ Number}=256-192=\mathbf{64}\)
+This means your subnets jump in blocks of 64 in the last number of the IP address (0, 64, 128, 192).
+
+Step 4: Map Out All 4 Subnets
+
+Using our block size of 64, we can write out the entire network map in seconds:
+
+Subnet #	Network ID (First IP)	Usable Device Range	Broadcast IP (Last IP)
+Subnet 1	192.168.10.0	192.168.10.1 – 192.168.10.62	192.168.10.63
+Subnet 2	192.168.10.64	192.168.10.65 – 192.168.10.126	192.168.10.127
+Subnet 3	192.168.10.128	192.168.10.129 – 192.168.10.190	192.168.10.191
+Subnet 4	192.168.10.192	192.168.10.193 – 192.168.10.254	192.168.10.255
+
+
+How to read this table:
+
+• If you assign 192.168.10.70 to a laptop, it lives in Subnet 2 (64 to 127).
+• Its Default Gateway (router interface) would typically be 192.168.10.65 (the first usable IP in Subnet 2).
+• If that laptop wants to talk to a printer at 192.168.10.135 (Subnet 3), the traffic must go through the router, even though both start with 192.168.10!

@@ -1,0 +1,27 @@
+ Networking Basics
+
+• OSI & TCP/IP Models: Conceptual frameworks that break down how data travels from an application on one computer, across physical cables or Wi-Fi, to an application on another. The OSI model uses 7 layers (Physical to Application), while the TCP/IP model condenses them into 4 practical layers.
+• IP Addressing: A unique numerical label (like 192.168.1.1) assigned to every device on a network so data knows where to go, similar to a home mailing address.
+• Subnetting: Dividing one large network into smaller, isolated sub-networks to improve speed, organization, and security.
+• MAC Addresses: A permanent, physical serial number burned into a device's network card at the factory, used to identify devices on a local network.
+• ARP (Address Resolution Protocol): The "translator" that finds a device's physical MAC address when you only know its logical IP address.
+
+Core Protocols
+
+• DNS (Domain Name System): The internet's phonebook; it translates human-friendly domain names (like google.com) into machine-readable IP addresses.
+• DHCP (Dynamic Host Configuration Protocol): Automatically assigns IP addresses and network settings to devices as soon as they join a network.
+• HTTP / HTTPS: The rules for transferring web pages. HTTPS is the secure version that encrypts your data so others cannot read it in transit.
+• SMB (Server Message Block): A protocol used primarily by Windows networks to share files, printers, and folders across a local network.
+• FTP (File Transfer Protocol): An older method for uploading and downloading files between a client and a server (largely replaced by secure versions like SFTP).
+• SSH (Secure Shell): An encrypted way to remotely log into another computer or server and control it using a command-line terminal.
+• ICMP (Internet Control Message Protocol): Used by network devices to send error messages and check connectivity (this is what runs behind the scenes when you use the ping command).
+• TCP 3-Way Handshake: The three-step "hello" process (SYN → SYN-ACK → ACK) two devices perform to establish a reliable connection before sending data.
+
+ Network Infrastructure & Security
+
+• Firewalls (Stateless vs. Stateful): Security guards that filter incoming and outgoing network traffic. Stateless firewalls inspect each data packet in isolation based on basic rules (like IP or port), while Stateful firewalls track the entire ongoing conversation to ensure the traffic is legitimate.
+• IDS / IPS (Intrusion Detection / Prevention Systems): Security tools that scan traffic for known cyberattack patterns. An IDS acts like a security camera (alerts you), while an IPS acts like a bouncer (actively blocks the threat).
+• Proxies: Intermediary servers that sit between your device and the internet, forwarding your requests on your behalf to hide your identity, filter content, or cache data.
+• VPNs (Virtual Private Networks): Creates a secure, encrypted "tunnel" over a public network (like the internet), protecting your privacy and allowing remote access to private networks.
+• WAF (Web Application Firewall): A specialized firewall that protects websites by filtering out web-specific attacks (like SQL injection or Cross-Site Scripting) before they reach the web server.
+• Load Balancers: Traffic directors that distribute incoming user requests evenly across multiple servers so no single server gets overwhelmed and crashes.

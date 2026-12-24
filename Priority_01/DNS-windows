@@ -1,0 +1,61 @@
+
+Deep Dive: DNS & The TCP 3-Way Handshake
+
+
+1. How DNS Works (Step-by-Step Resolution)
+
+DNS translates a domain name (like example.com) into an IP address through a chain of servers:
+• Local Cache Check: Your browser and OS check their local memory first. If you recently visited the site, it loads immediately.
+• Recursive Resolver (ISP / 8.8.8.8): If not cached, your computer asks a DNS Resolver (usually run by your ISP or Google/Cloudflare) to find the IP.
+• Root Server: The resolver asks a Root Name Server, which doesn't know the IP, but points to the right Top-Level Domain (TLD) server (e.g., .com, .org, .in).
+• TLD Server: The .com server points the resolver to the domain’s specific Authoritative Name Server.
+• Authoritative Server: This server holds the actual DNS records (like the A Record for IPv4 or AAAA Record for IPv6) and hands the exact IP address back to the resolver, which passes it to your computer.
+
+2. The TCP 3-Way Handshake (In Depth)
+
+Before sending reliable data (like loading a webpage), TCP ensures both the client and server are ready and agree on packet tracking numbers (Sequence Numbers) so data arrives in the right order without missing pieces.
+1. Step 1: SYN (Synchronize)
+	• Action: Your computer (Client) sends a packet with the SYN flag turned on.
+	• Under the hood: It picks a random starting number, called an Initial Sequence Number (e.g., Seq = 100), to track the bytes it will send.
+	• Meaning: "Hello, I want to start a connection. My starting byte count is 100."
+2. Step 2: SYN-ACK (Synchronize-Acknowledge)
+	• Action: The Server receives the packet and replies with both SYN and ACK flags turned on.
+	• Under the hood: It acknowledges your number by adding 1 (Ack = 101) and picks its own random starting sequence number (e.g., Seq = 300).
+	• Meaning: "I heard you, and I expect byte 101 next. I am ready too, and my starting byte count is 300."
+3. Step 3: ACK (Acknowledge)
+	• Action: Your computer sends a final packet with the ACK flag turned on.
+	• Under the hood: It sets Seq = 101 and acknowledges the server's number by adding 1 (Ack = 301).
+	• Meaning: "Got it, I expect byte 301 from you next. Let's start sending data."
+(Note: Attackers abuse this process in a SYN Flood attack by sending thousands of Step 1 SYN requests and never completing Step 3, exhausting the server's memory.)
+
+Windows Internals (Deep Dive)
+
+• Active Directory (AD): Microsoft’s centralized directory database used in corporate networks to manage users, computers, and permissions. Instead of creating an account on 500 individual PCs, admins create one account in AD, allowing a user to log into any company machine.
+• Group Policy (GPO): A management tool inside Active Directory that lets admins enforce rules across thousands of Windows computers at once (e.g., forcing password complexity, disabling USB drives, or deploying software automatically).
+• Windows Registry: A massive, hierarchical database that stores low-level settings for the Windows OS and installed apps. Every setting—from desktop wallpaper to startup programs (Run keys) and hardware drivers—lives here. Malware often modifies the Registry to stay persistent after a reboot.
+• Services vs. Processes:
+	• Processes are active, running instances of a program (like chrome.exe or notepad.exe), each with its own dedicated memory space.
+	• Services (services.exe) are special processes that run silently in the background without a user interface (e.g., Windows Update, Print Spooler, or antivirus engines), often starting automatically before anyone even logs in.
+• Sysinternals Tools: A famous suite of advanced diagnostic utilities created by Mark Russinovich (now owned by Microsoft). Security analysts rely on them to spot hidden malware:
+	• Process Explorer: A supercharged Task Manager that shows which files, DLLs, and network connections a process is using.
+	• Autoruns: Reveals every single program, driver, and registry entry configured to launch automatically when Windows boots.
+	• Process Monitor (Procmon): Watches real-time file system, Registry, and process activity down to the millisecond.
+
+Linux Internals (Deep Dive)
+
+• File System Hierarchy: Unlike Windows (which uses drive letters like C:\), Linux starts everything at a single root directory (/):
+	• /bin & /usr/bin: Essential user commands and programs (like ls, cp).
+	• /etc: System-wide configuration files (e.g., /etc/passwd for user info).
+	• /var: Variable files that constantly change, such as system logs (/var/log).
+	• /home: Personal folders for regular users.
+	• /root: The home folder exclusively for the administrator (root).
+	• /tmp: Temporary files (often cleared on reboot; frequently abused by attackers to drop scripts).
+• Permissions (chmod / chown): Every file in Linux has permissions split into three groups: Owner, Group, and Others, using Read (r = 4), Write (w = 2), and Execute (x = 1).
+	• chmod (Change Mode): Modifies permissions (e.g., chmod 755 script.sh gives the owner full control 4+2+1=7, while others can only read and execute 4+1=5).
+	• chown (Change Owner): Transfers ownership of a file to a specific user or group (e.g., chown alice:developers file.txt).
+• Bash Scripting Basics: Automating repetitive command-line tasks by putting terminal commands into a .sh text file. It starts with a "shebang" (#!/bin/bash) and uses variables, loops (for, while), and conditionals (if/else) to automate tasks like log parsing or backups.
+• Text Processing (grep / awk / sed): The "holy trinity" for analyzing massive log files in Linux:
+	• grep: Searches and filters lines matching a specific word or pattern (e.g., finding all "Failed password" lines in an auth log).
+	• awk: Slices text into columns and extracts specific fields (e.g., pulling out just the 3rd column containing IP addresses).
+	• sed: Stream editor used to find and replace text on the fly without opening the file.
+• Cron Jobs: Linux’s built-in task scheduler. By editing a crontab file, you can schedule scripts or commands to run automatically at exact times, dates, or intervals (e.g., running a backup script every Sunday at 2:00 AM).

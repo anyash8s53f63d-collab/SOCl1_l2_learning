@@ -1,0 +1,47 @@
+Security Fundamentals
+
+1. The CIA Triad
+
+The foundational model used to guide every security policy and control:
+• Confidentiality: Ensuring sensitive data is only seen by authorized people (achieved via encryption, passwords, and access controls).
+• Integrity: Ensuring data has not been tampered with or altered without authorization (achieved via hashing and digital signatures).
+• Availability: Ensuring systems and data are accessible whenever authorized users need them (achieved via backups, load balancers, and DDoS protection).
+
+2. AAA (Authentication, Authorization, Accounting)
+
+The framework that controls who can access a network, what they can do, and tracking their actions:
+• Authentication: Proving who you are (e.g., entering a username/password, fingerprint, or Multi-Factor Authentication code).
+• Authorization: Determining what you are allowed to access after logging in (e.g., a regular employee can read files, while an admin can delete them).
+• Accounting (Auditing): Logging everything a user does while logged in (e.g., recording login times, accessed files, and commands run) for future investigation.
+
+3. Encryption vs. Hashing
+
+Both scramble data, but they serve completely different purposes:
+• Encryption (Two-Way): Scrambles readable data (plaintext) into unreadable data (ciphertext) so it can be unlocked later using a secret key.
+	• Symmetric Encryption (e.g., AES): Uses the same single key to lock and unlock the data. Very fast, used for encrypting hard drives and files.
+	• Asymmetric Encryption (e.g., RSA): Uses a mathematically linked key pair—a Public Key (shared with everyone to lock data) and a Private Key (kept secret to unlock it).
+• Hashing (One-Way): Converts any file or password into a fixed-length string of characters (a "digital fingerprint") using algorithms like SHA-256. You cannot reverse a hash back into the original data. Even changing one letter in a file completely changes the hash, making it ideal for verifying file integrity and safely storing passwords.
+
+4. PKI (Public Key Infrastructure)
+
+The global system of hardware, software, policies, and trusted organizations that manages digital certificates and asymmetric encryption so you know websites and senders are legitimate:
+• Digital Certificates (SSL/TLS): Digital ID cards proving a website actually belongs to the company it claims to be.
+• Certificate Authority (CA): Trusted third-party organizations (like DigiCert or Let's Encrypt) that verify a company's identity and digitally sign their certificates. When your browser shows the padlock icon on HTTPS sites, it is trusting the CA's signature.
+
+5. The Cyber Kill Chain
+
+Developed by Lockheed Martin, this 7-step linear model breaks down the stages an attacker must go through to carry out a successful cyberattack. Breaking any single link stops the attack:
+1. Reconnaissance: Gathering info on the target (scanning ports, researching employees on LinkedIn).
+2. Weaponization: Coupling an exploit with a backdoor/malware into a deliverable payload (like a malicious PDF).
+3. Delivery: Sending the weapon to the target (via phishing email, malicious USB, or infected website).
+4. Exploitation: Triggering the malicious code to take advantage of a software or human vulnerability.
+5. Installation: Installing a persistent backdoor so the attacker keeps access even if the computer reboots.
+6. Command & Control (C2): Opening a remote communication channel so the attacker can manually control the infected machine.
+7. Actions on Objectives: Achieving the final goal (stealing data, deploying ransomware, or destroying systems).
+
+6. MITRE ATT&CK Framework
+
+While the Cyber Kill Chain shows the high-level phases of an attack, MITRE ATT&CK is a massive, real-world encyclopedia of Adversarial Tactics, Techniques, and Common Knowledge observed in actual cyberattacks:
+• Tactics (The "Why"): The attacker's immediate goal at a given stage (e.g., Initial Access, Credential Dumping, Lateral Movement, Exfiltration).
+• Techniques (The "How"): The specific methods attackers use to achieve that tactic (e.g., using Phishing for Initial Access, or dumping LSASS Memory to steal Windows passwords).
+• Why Defenders Use It: Security teams map their detection rules and alerts directly to MITRE ATT&CK IDs (like T1059 for Command and Scripting Interpreter) to spot blind spots in their defenses.

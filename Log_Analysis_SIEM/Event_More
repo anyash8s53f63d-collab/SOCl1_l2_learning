@@ -1,0 +1,75 @@
+Focuses on dissecting the five most critical Windows Security Event IDs (4624, 4625, 4688, 4720, and 1102) that every SOC analyst uses to detect unauthorized access, malicious execution, persistence, and anti-forensics.
+
+Quick Reference Overview
+
+
+Event ID	      Event Name	                       Primary Attack / Activity Detected
+4624	        Successful Account Logon	        Lateral movement, compromised credentials, abnormal login times
+4625	        Failed Account Logon	             Brute-force attacks, password spraying, credential stuffing
+4688	        A New Process Has Been Created	   Malware execution, suspicious PowerShell/CMD commands
+4720	        A User Account Was Created	        Attacker persistence (creating a hidden backdoor admin account)
+1102	        The Audit Log Was Cleared	         Defense evasion / covering tracks after an intrusion
+
+
+Deep Dive into Each Event ID
+
+
+1. Event ID 4624: Successful Account Logon
+
+• What it means: Someone (or a background service) successfully logged into the machine. Because Windows generates hundreds of these daily for normal operations, you have to inspect the Logon Type field to know how they got in.
+• Key Fields to Inspect:
+	• Logon Type:
+		• 2 (Interactive): Typed password directly at the physical keyboard.
+		• 3 (Network): Accessed a shared folder (SMB) or network resource remotely. Very common in lateral movement.
+		• 10 (RemoteInteractive): Logged in remotely via RDP (Remote Desktop Protocol).
+	• TargetUserName: Which account logged in.
+	• IpAddress (Source Network Address): Where the login came from.
+• SOC Red Flag: A Logon Type 10 (RDP) or Type 3 login at 3:00 AM using an administrator account from an unfamiliar internal workstation.
+
+2. Event ID 4625: Failed Account Logon
+
+• What it means: Someone tried to log in with an invalid username or wrong password.
+• Key Fields to Inspect:
+	• TargetUserName: The account being attacked.
+	• Status / Sub Status Codes: Tells you why it failed:
+		• 0xC000006A: Valid username, wrong password.
+		• 0xC0000064: Username does not exist.
+		• 0xC0000234: Account is locked out due to too many failed attempts.
+	• IpAddress: The attacker's source IP.
+• SOC Red Flag:
+	• Brute-Force: 50+ 4625 events for one user (Administrator) within 1 minute, immediately followed by a single 4624 (meaning they guessed it).
+	• Password Spraying: One 4625 event across 100 different usernames at the exact same second (testing one common password like Winter2026! against everyone).
+
+3. Event ID 4688: A New Process Has Been Created
+
+• What it means: A program, script, or executable started running on the system. (Note: Administrators must enable "Audit Process Creation" and command-line logging in Group Policy for full visibility).
+• Key Fields to Inspect:
+	• NewProcessName: The exact file path of the program that launched (e.g., C:\Windows\System32\cmd.exe).
+	• CreatorProcessName (Parent Process): What launched it. Knowing the parent-child relationship is critical.
+	• CommandLine: The exact arguments typed into the terminal.
+• SOC Red Flag:
+	• WINWORD.EXE (Microsoft Word) spawning powershell.exe or cmd.exe (classic phishing macro attack).
+	• powershell.exe running with -enc (Base64 encoded hidden commands) or -nop -w hidden (no profile, hidden window).
+	• Processes running from C:\Users\Public\ or C:\Temp\.
+
+4. Event ID 4720: A User Account Was Created
+
+• What it means: A brand-new local or domain user account was created.
+• Key Fields to Inspect:
+	• SubjectUserName: Who created the account.
+	• TargetUserName: The name of the newly created account.
+• SOC Red Flag: An attacker who breached a system via a vulnerability creates a new account (e.g., svc_update or support_admin) so they can log back in later even if the original vulnerability is patched. Usually followed immediately by Event ID 4732 (adding that new user to the local Administrators group).
+
+5. Event ID 1102: The Audit Log Was Cleared
+
+• What it means: Someone manually wiped the Windows Security Event Log (using Event Viewer, wevtutil cl Security, or PowerShell Clear-EventLog).
+• Key Fields to Inspect:
+	• SubjectUserName: The account that cleared the logs.
+• SOC Red Flag: Immediate high-severity alert. Normal users never clear Security logs, and administrators rarely do so without a documented maintenance ticket. Even though the older logs are erased, Windows automatically writes 1102 as the very first entry in the newly wiped log—proving tampering occurred.
+
+How They Chain Together in a Real Attack
+
+1. 4625 (x40) → 4624 (Logon Type 10): Attacker brute-forces an exposed RDP port and successfully logs in.
+2. 4688: Attacker opens cmd.exe and runs net user hacker P@ssword123 /add.
+3. 4720: Windows logs the creation of the new backdoor account hacker.
+4. 1102: Before disconnecting, the attacker runs wevtutil cl Security to wipe their tracks—triggering the 1102 alarm.

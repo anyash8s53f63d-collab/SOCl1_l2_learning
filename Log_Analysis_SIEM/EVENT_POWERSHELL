@@ -1,0 +1,58 @@
+Event IDs at scale using PowerShell (Get-WinEvent) and SIEM search queries (Splunk SPL & Microsoft Sentinel KQL). Clicking through Event Viewer works for one PC, but in a real SOC environment with thousands of logs per minute, analysts use queries to isolate threats in seconds.
+
+1. Hunting Locally with PowerShell (Get-WinEvent)
+
+Get-WinEvent is the modern, high-speed PowerShell cmdlet for querying Windows logs. Using -FilterHashtable is the fastest method because Windows filters the logs before returning them to your screen.
+(Note: Run PowerShell as Administrator to query the Security log).
+
+Basic Syntax Template
+
+powershell
+Get-WinEvent -FilterHashtable @{
+    LogName = 'Security'
+    ID      = 4625
+} -MaxEvents 10
+Use code with caution.
+
+Practical SOC Hunting One-Liners
+
+• Detect Brute-Force Attempts (Group failed logins by username):powershell
+Get-WinEvent -FilterHashtable @{LogName='Security'; ID=4625} | 
+  Group-Object {$_.Properties[5].Value} | 
+  Select-Object Count, Name | 
+  Sort-Object Count -Descending
+Use code with caution.
+(In Event 4625, index [5] holds the TargetUserName).
+• Spot Suspicious Remote Logins (Filter 4624 for RDP Logon Type 10):powershell
+Get-WinEvent -FilterHashtable @{LogName='Security'; ID=4624} | 
+  Where-Object {$_.Properties[8].Value -eq 10} | 
+  Select-Object TimeCreated, @{N='User';E={$_.Properties[5].Value}}, @{N='SourceIP';E={$_.Properties[18].Value}}
+Use code with caution.
+• Check if Anyone Cleared the Security Log (1102) or Created a User (4720):powershell
+Get-WinEvent -FilterHashtable @{LogName='Security'; ID=1102,4720} | 
+  Format-List TimeCreated, Id, Message
+Use code with caution.
+• Hunt Suspicious PowerShell Execution (4688):powershell
+Get-WinEvent -FilterHashtable @{LogName='Security'; ID=4688} | 
+  Where-Object {$_.Message -match "powershell" -and $_.Message -match "-enc"} | 
+  Select-Object TimeCreated, Message
+Use code with caution.
+
+2. Hunting Across a Network with SIEM Queries
+
+In a SOC, endpoints forward their logs to a central SIEM (Security Information and Event Management) platform. Below is how you hunt the exact same behaviors in the two most popular enterprise SIEMs: Splunk and Microsoft Sentinel.
+
+Threat Scenario	Splunk (SPL)	Microsoft Sentinel (KQL)
+Brute-Force Detection (4625 spikes)	index=wineventlog EventCode=4625 | stats count by Account_Name, src_ip | where count > 10	SecurityEvent | where EventID == 4625 | summarize FailedCount = count() by TargetAccount, IpAddress | where FailedCount > 10
+RDP Logon Audit (4624 Type 10)	index=wineventlog EventCode=4624 Logon_Type=10 | table _time, host, Account_Name, src_ip	SecurityEvent | where EventID == 4624 and LogonType == 10 | project TimeGenerated, Computer, TargetAccount, IpAddress
+Suspicious Process Tree (4688 Office spawning shell)	index=wineventlog EventCode=4688 ParentProcessName="*WINWORD.EXE" (NewProcessName="*cmd.exe" OR NewProcessName="*powershell.exe")	SecurityEvent | where EventID == 4688 and ParentProcessName endswith "WINWORD.EXE" and NewProcessName has_any ("cmd.exe", "powershell.exe")
+Backdoor Account / Log Wipe (4720 or 1102)	index=wineventlog (EventCode=4720 OR EventCode=1102) | table _time, EventCode, host, SubjectUserName, TargetUserName	SecurityEvent | where EventID in (4720, 1102) | project TimeGenerated, EventID, Computer, SubjectUserName, TargetUserName
+
+2. Hunting Across a Network with SIEM QueriesExport to Sheets
+
+3. Key Query Logic Every Analyst Should Master
+
+Notice how both SIEM languages follow the exact same three-step investigation pipeline:
+1. Filter (where / index=...): Narrow billions of logs down to the exact EventID and timeframe (e.g., last 24 hours).
+2. Aggregate (stats count by / summarize count() by): Group repetitive events together so 5,000 failed login lines become one clean summary row showing IP: 192.168.1.50 — Count: 5,000.
+3. Format (table / project): Strip away noisy metadata and display only the 4 columns needed to make a decision: Time, Host, User, and Source IP.

@@ -1,0 +1,56 @@
+Critical System and Application log Event IDs alongside Sysmon, which fills the major blind spots left by default Windows Security logging. While the Security log tracks who logged in, System logs track background persistence, Application logs track antivirus detections, and Sysmon gives deep forensic visibility into network connections, file hashes, and registry tampering.
+
+1. Critical System Log Event IDs
+
+Found under Windows Logs → System, these events help detect malware installing persistent services, shutting down security tools, or clearing system tracks:
+
+Event ID                   Event Name	                                             Why It Matters to a SOC Analyst
+7045	             A Service Was Installed in the System	            Top persistence & lateral movement indicator. Tools like PsExec and Cobalt Strike install temporary background services to execute code as SYSTEM. Inspect the Service File Name for paths like C:\Temp\ or encoded PowerShell commands.
+7036               Service Entered Running / Stopped State	         Detects attackers disabling critical security services (e.g., Windows Defender, Windows Event Log, or EDR agents) before deploying ransomware.
+104	              The System Log File Was Cleared	              The System-log equivalent of Security Event 1102. Signals an attacker wiping system logs to hide service installations.
+6005 / 6006	      Event Log Service Started / Stopped	           Tracks clean system reboots and shutdowns—useful for establishing a timeline when malware requires a reboot to load a malicious driver.
+
+
+2. Critical Application & Defender Log Event IDs
+
+Standard application crashes live under Windows Logs → Application, while Windows Defender logs live under Applications and Services Logs → Microsoft → Windows → Windows Defender → Operational:
+
+Event ID	Log Channel	What It Indicates
+1000	Application	Application Error / Crash. Repeated crashes of critical services (like lsass.exe or web servers) can indicate an attacker firing a buffer-overflow exploit.
+1116	Windows Defender	Malware Detected. Defender spotted a threat. Look at the Threat Name, Path (where it landed), and Process Name (what dropped it).
+1117	Windows Defender	Malware Action Taken. Confirms whether Defender successfully quarantined/blocked the threat—or if remediation failed.
+5001	Windows Defender	Real-Time Protection Disabled. High-severity alert showing someone manually turned off antivirus protection.
+
+2. Critical Application & Defender Log Event IDsExport to Sheets
+
+3. Why Standard Logs Aren't Enough: Enter Sysmon
+
+Sysmon (System Monitor) is a free Microsoft Sysinternals tool that runs as a background service and writes detailed telemetry to Applications and Services Logs → Microsoft → Windows → Sysmon → Operational.
+Standard Windows Event 4688 tells you powershell.exe started, but Sysmon adds critical forensic context like the file's SHA-256 hash, outbound IP connections, and DNS queries.
+
+The 6 Essential Sysmon Event IDs
+
+1. Sysmon Event ID 1 — Process Creation:
+	• Upgrades Security Event 4688 by capturing MD5/SHA-256 file hashes (so you can immediately check if a file is known malware on VirusTotal) and full parent-child command lines.
+2. Sysmon Event ID 3 — Network Connection:
+	• Logs every TCP/UDP connection made by a process. Standard Windows logs do not link a network connection to a specific .exe. Sysmon 3 proves that notepad.exe or winword.exe is connecting to a suspicious external IP—a classic sign of Command & Control (C2) malware.
+3. Sysmon Event ID 7 — Image Loaded (DLL):
+	• Records when a process loads a .dll file. Used to spot DLL Hijacking or Reflective DLL Injection (malware hiding inside legitimate Windows programs).
+4. Sysmon Event ID 11 — File Create:
+	• Tracks when files are created or overwritten. Useful for spotting phishing attachments saved to Downloads or ransomware rapidly dropping .encrypted files and ransom notes.
+5. Sysmon Event ID 12, 13, 14 — Registry Event (Create, Set, Delete):
+	• Alerts when a program modifies Windows Registry keys—specifically persistence locations like CurrentVersion\Run where malware hides to auto-start on boot.
+6. Sysmon Event ID 22 — DNS Query:
+	• Records the exact domain name (e.g., evil-c2-server.xyz) a process looked up before connecting, making it easy to catch malware using Dynamic DNS.
+
+4. Quick PowerShell Hunting Commands 
+
+Run these in an elevated PowerShell prompt to practice querying these sources:
+• Check newly installed services (7045):powershell
+Get-WinEvent -FilterHashtable @{LogName='System'; ID=7045} | Select-Object TimeCreated, Message -First 5
+
+• Check Windows Defender detections (1116):powershell
+Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Windows Defender/Operational'; ID=1116} | Select-Object TimeCreated, Message
+.
+• Check Sysmon network connections (3):powershell
+Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Sysmon/Operational'; ID=3} -MaxEvents 5 | Select-Object TimeCreated, Message
